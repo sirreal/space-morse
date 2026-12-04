@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morse trainer: learn to copy and send CW by ear</title>
+<meta name="description" content="Morse code practice by ear. Koch character drills, copy practice with groups, words, call signs and QSO text, and sending with a straight key or iambic paddles.">
+<meta name="theme-color" content="#11303f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="panel">
+  <div class="bar">
+    <h1><span id="lamp" class="lamp" aria-hidden="true"></span>Morse trainer</h1>
+    <a id="speed" class="readout" href="#settings" title="Character speed / effective speed">20/10 WPM</a>
+  </div>
+  <nav aria-label="Sections">
+    <a href="#recognize">Recognize</a>
+    <a href="#copy">Copy</a>
+    <a href="#send">Send</a>
+    <a href="#reference">Reference</a>
+    <a href="#progress">Progress</a>
+    <a href="#settings">Settings</a>
+  </nav>
+</header>
+
+<main id="main">
+<section id="recognize" class="view">
+  <h2 tabindex="-1">Recognize</h2>
+  <p class="lede">One character plays. Press its key as soon as you know it. Hold 36 right out of the last 40 and the next character joins.</p>
+  <div class="stage">
+    <div id="rec-show" class="big" aria-live="polite"></div>
+    <p id="rec-msg" class="msg"></p>
+  </div>
+  <div class="row">
+    <button id="rec-go" class="primary" type="button">Start</button>
+    <button id="rec-replay" type="button" disabled>Replay <kbd>Space</kbd></button>
+    <button id="rec-add" type="button" hidden>Add next character</button>
+  </div>
+  <div id="rec-keys" class="keys" role="group" aria-label="Answer keys" tabindex="-1"></div>
+  <dl class="stats">
+    <div><dt>Characters</dt><dd id="rec-level"></dd></div>
+    <div><dt>This session</dt><dd id="rec-sess">0</dd></div>
+    <div><dt>Accuracy</dt><dd id="rec-acc">-</dd></div>
+    <div><dt>Response</dt><dd id="rec-rt">-</dd></div>
+  </dl>
+  <label class="meter">Toward the next character
+    <progress id="rec-meter" max="40" value="0"></progress>
+    <span id="rec-meter-text"></span>
+  </label>
+  <p class="hint">In play: <span id="rec-set" class="mono"></span>. Type answers on the keyboard or tap the keys. Esc stops.</p>
+</section>
+
+<section id="copy" class="view" hidden>
+  <h2 tabindex="-1">Copy</h2>
+  <p class="lede">Type what you hear. Groups, QSO text and your own text play through and are scored at the end. Words and call signs come one at a time: Enter answers, Enter on an empty box repeats.</p>
+  <fieldset class="seg">
+    <legend>Material</legend>
+    <label><input type="radio" name="src" value="groups" checked><span>Groups</span></label>
+    <label><input type="radio" name="src" value="words"><span>Words</span></label>
+    <label><input type="radio" name="src" value="calls"><span>Call signs</span></label>
+    <label><input type="radio" name="src" value="qso"><span>QSO</span></label>
+    <label><input type="radio" name="src" value="custom"><span>Your text</span></label>
+  </fieldset>
+  <div class="opts">
+    <label id="copy-len-wrap">Length
+      <select id="copy-len"><option value="10">Short</option><option value="20" selected>Medium</option><option value="40">Long</option></select>
+    </label>
+    <label id="copy-learned-wrap"><input type="checkbox" id="copy-learned" checked>Only words spelled with my characters</label>
+    <label id="copy-adapt-wrap"><input type="checkbox" id="copy-adapt">Adaptive speed: 1 WPM faster after a hit, 1 slower after a miss</label>
+  </div>
+  <label id="copy-custom-wrap" class="field" hidden>Text to send
+    <textarea id="copy-custom" rows="3" autocomplete="off" spellcheck="false"></textarea>
+  </label>
+  <div class="row">
+    <button id="copy-go" class="primary" type="button">Start</button>
+    <button id="copy-check" type="button" disabled>Check</button>
+  </div>
+  <label class="field">Your copy
+    <textarea id="copy-in" rows="3" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+  </label>
+  <p id="copy-status" class="msg" aria-live="polite"></p>
+  <div id="copy-result" class="result" aria-live="polite"></div>
+</section>
+
+<section id="send" class="view" hidden>
+  <h2 tabindex="-1">Send</h2>
+  <p class="lede">Press Start, then key with the pads or the keyboard. Straight key: Space. Paddles: Z and X, or the left and right arrows. Eight dits erase your attempt. Esc stops.</p>
+  <div class="f knob">
+    <label for="s-swpm">Sending speed</label><output data-out="swpm"></output>
+    <input id="s-swpm" type="range" min="5" max="40" data-set="swpm">
+  </div>
+  <fieldset class="seg">
+    <legend>Key</legend>
+    <label><input type="radio" name="keyer" value="straight" data-set="keyer"><span>Straight</span></label>
+    <label><input type="radio" name="keyer" value="iambicA" data-set="keyer"><span>Iambic A</span></label>
+    <label><input type="radio" name="keyer" value="iambicB" data-set="keyer"><span>Iambic B</span></label>
+  </fieldset>
+  <fieldset class="seg">
+    <legend>Drill</legend>
+    <label><input type="radio" name="smode" value="free" checked><span>Free</span></label>
+    <label><input type="radio" name="smode" value="chars"><span>Characters</span></label>
+    <label><input type="radio" name="smode" value="words"><span>Words</span></label>
+    <label><input type="radio" name="smode" value="calls"><span>Call signs</span></label>
+  </fieldset>
+  <div class="opts">
+    <label id="hint-wrap"><input type="checkbox" data-set="hint">Show the code under the prompt</label>
+    <label id="swap-wrap"><input type="checkbox" data-set="swap">Swap paddles</label>
+  </div>
+  <div id="send-stage" class="stage">
+    <div id="send-target" class="big"></div>
+    <p id="send-hint" class="msg"></p>
+  </div>
+  <p class="tape"><span class="lbl">Decoded</span><output id="send-out"></output> <span id="send-cur"></span></p>
+  <div class="pads" tabindex="-1">
+    <button id="pad-dit" class="pad" type="button">Key</button>
+    <button id="pad-dah" class="pad" type="button" hidden>Dah</button>
+  </div>
+  <div class="row">
+    <button id="send-go" class="primary" type="button">Start</button>
+    <button id="send-skip" type="button">Skip</button>
+    <button id="send-clear" type="button">Clear</button>
+  </div>
+  <dl class="stats">
+    <div><dt>Speed</dt><dd id="send-wpm">-</dd></div>
+    <div><dt>Dah to dit ratio</dt><dd id="send-ratio">-</dd></div>
+    <div><dt>Correct</dt><dd id="send-score">-</dd></div>
+  </dl>
+  <p class="hint">Paddles key at the sending speed. A straight key is read around that speed and follows your pace from half to double it. A dah to dit ratio of 3.0 is standard. Adapters that send [ and ] or left and right Ctrl also work.</p>
+</section>
+
+<section id="reference" class="view" hidden>
+  <h2 tabindex="-1">Reference</h2>
+  <p class="lede">Press anything to hear it at your character speed. Outlined characters are in your current set.</p>
+  <div id="ref-body"></div>
+</section>
+
+<section id="progress" class="view" hidden>
+  <h2 tabindex="-1">Progress</h2>
+  <div id="prog-body"></div>
+  <h3>Your data</h3>
+  <p class="hint">Progress and settings are stored in this browser only. Export a file to move them to another device.</p>
+  <div class="row">
+    <button id="data-export" type="button">Export</button>
+    <label class="filebtn">Import<input id="data-import" type="file" accept="application/json,.json"></label>
+    <button id="data-reset" type="button">Reset</button>
+  </div>
+  <p id="data-msg" class="msg" aria-live="polite"></p>
+</section>
+
+<section id="settings" class="view" hidden>
+  <h2 tabindex="-1">Settings</h2>
+  <div class="set">
+    <div class="f">
+      <label for="s-cwpm">Character speed</label><output data-out="cwpm"></output>
+      <input id="s-cwpm" type="range" min="10" max="50" data-set="cwpm">
+      <p class="hint">How fast each character is keyed. At 18 WPM or more a character sounds like one shape instead of dits to count.</p>
+    </div>
+    <div class="f">
+      <label for="s-ewpm">Effective speed</label><output data-out="ewpm"></output>
+      <input id="s-ewpm" type="range" min="4" max="50" data-set="ewpm">
+      <p class="hint">Overall pace. Set it below the character speed to stretch the gaps between characters and words (Farnsworth timing).</p>
+    </div>
+    <div class="f">
+      <label for="s-tone">Tone</label><output data-out="tone"></output>
+      <input id="s-tone" type="range" min="350" max="1000" step="10" data-set="tone">
+    </div>
+    <div class="f">
+      <label for="s-vol">Volume</label><output data-out="vol"></output>
+      <input id="s-vol" type="range" min="0" max="100" data-set="vol">
+      <p class="hint">On an iPhone, silent mode also mutes this page.</p>
+    </div>
+    <div class="f">
+      <label for="s-level">Characters in play</label><output data-out="level"></output>
+      <input id="s-level" type="range" min="2" max="41" data-set="level">
+      <p class="hint mono" data-out="set"></p>
+      <label class="check"><input type="checkbox" data-set="auto">Add the next character automatically at 90%</label>
+    </div>
+    <div class="f">
+      <label for="s-call">Your call sign</label><span></span>
+      <input id="s-call" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" data-set="mycall">
+      <p class="hint">Optional. QSO texts are addressed to it, so you learn how your own call sounds.</p>
+    </div>
+    <div class="row"><button id="s-sample" type="button">Play a sample</button></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p>Characters are introduced in the Koch order used by LCWO. Everything runs in your browser and works offline once loaded.</p>
+</footer>
+</body>
+</html>
