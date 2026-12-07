@@ -1,6 +1,7 @@
 // Network first, cache as the offline fallback.
 const CACHE = 'morse-trainer-v1';
-const FILES = ['./', 'styles.css', 'app.js', 'morse.js', 'data.js', 'icon.svg', 'manifest.json'];
+const FILES = ['./', 'styles.css', 'app.js', 'morse.js', 'data.js', 'icon.svg', 'manifest.json',
+  'spacefast-made-with-black.svg', 'spacefast-made-with-white.svg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
