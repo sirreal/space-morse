@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Morse trainer: learn to copy and send CW by ear</title>
 <meta name="description" content="Morse code practice by ear. Koch character drills, copy practice with groups, words, call signs and QSO text, and sending with a straight key or iambic paddles.">
-<meta name="theme-color" content="#11303f">
+<meta name="theme-color" content="#11303f" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1116" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Morse">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -188,6 +191,9 @@
     </div>
     <div class="row"><button id="s-sample" type="button">Play a sample</button></div>
   </div>
+  <h3>Install</h3>
+  <p id="install-msg" class="hint"></p>
+  <div class="row"><button id="install-go" class="primary" type="button" hidden>Install app</button></div>
 </section>
 </main>
 

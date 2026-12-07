@@ -703,6 +703,32 @@ for (const el of $$('[data-set]')) {
 }
 $('#s-sample').onclick = () => play(`VVV DE ${st.set.mycall || 'TEST'}`);
 
+// ---------- Install: Chrome and Edge hand over a prompt; elsewhere, say where the browser keeps it
+let installEvt = null;
+const standalone = matchMedia('(display-mode: standalone)');
+function installUI() {
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  $('#install-go').hidden = !installEvt;
+  $('#install-msg').textContent = standalone.matches || navigator.standalone ? 'Installed. This is the app.'
+    : installEvt ? 'Puts the trainer on your home screen or in your apps, in its own window. It works offline.'
+    : ios ? 'In Safari, tap Share, then Add to Home Screen.'
+    : 'Chrome and Edge show an install icon in the address bar, or Install in the browser menu. In Safari on a Mac, use File, then Add to Dock.';
+}
+addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installEvt = e;
+  installUI();
+});
+addEventListener('appinstalled', () => { installEvt = null; installUI(); });
+standalone.addEventListener('change', installUI);
+$('#install-go').onclick = async () => {
+  if (!installEvt) return;
+  installEvt.prompt();
+  await installEvt.userChoice;
+  installEvt = null;
+  installUI();
+};
+
 // ---------- views
 const VIEWS = { recognize: renderRec, copy: copyUI, send: sendUI, reference: renderRef, progress: renderProgress, settings: syncSettings };
 let view = '';
@@ -733,5 +759,6 @@ setInterval(() => {
 }, 5000);
 
 syncSettings();
+installUI();
 route(false);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
