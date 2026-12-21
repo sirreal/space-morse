@@ -59,7 +59,7 @@ h3 { font-size: 1.15rem; line-height: 1.3; margin: 2rem 0 .5rem; }
 .code i { display: block; width: .3em; height: .3em; border-radius: .15em; background: currentColor; }
 .code .da { width: .9em; }
 
-#rec-signal { justify-self: center; margin: .5rem 0 0; padding-inline: .35em; height: .7em; border-radius: .12em; background: var(--panel); color: #3b4a54; font-size: clamp(5rem, 24vw, 7rem); }
+#rec-signal { justify-self: center; margin: 0 0 .5rem; padding-inline: .35em; height: .7em; border-radius: .12em; background: var(--panel); color: #3b4a54; font-size: clamp(5rem, 24vw, 7rem); }
 #rec-signal[data-mark="."] .di, #rec-signal[data-mark="-"] .da { background: var(--lamp); box-shadow: 0 0 .08em var(--lamp); }
 
 button, select, textarea, input { font: inherit; color: inherit; }
