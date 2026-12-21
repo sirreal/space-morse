@@ -24,7 +24,7 @@ const codeEl = code => h('span',
 
 // ---------- stored state (this browser only)
 const KEY = 'morse-trainer-v1';
-const DEF = { cwpm: 20, ewpm: 10, swpm: 15, tone: 600, vol: 60, level: 2, auto: true, mycall: '', keyer: 'straight', swap: false, hint: true, visual: false };
+const DEF = { cwpm: 20, ewpm: 10, swpm: 15, tone: 600, vol: 60, level: 2, auto: true, mycall: '', keyer: 'straight', swap: false, hint: true, visual: false, separate: false };
 const blank = () => ({ set: { ...DEF }, chars: {}, recent: [], hist: [], days: {}, send: { n: 0, ok: 0 } });
 let st = blank();
 
@@ -60,7 +60,10 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 function lamp(on, mark = '') {
   const visual = view === 'recognize' && st.set.visual;
   $('#lamp').classList.toggle('on', on && (visual || !reducedMotion.matches));
-  if (view === 'recognize') $('#rec-signal').dataset.mark = mark;
+  if (view === 'recognize') {
+    $('#rec-signal .lamp').classList.toggle('on', on);
+    $('#rec-signal .code').dataset.mark = mark;
+  }
 }
 function toneAt(t, d) {
   const g = gain.gain, v = loud(), r = Math.min(0.005, d / 3);
@@ -706,7 +709,10 @@ function syncSettings() {
     else if (el.value !== String(v)) el.value = v;
   }
   for (const o of $$('[data-out]')) o.textContent = OUT[o.dataset.out]();
+  $('#separate-wrap').hidden = !s.visual;
   $('#rec-signal').hidden = !s.visual;
+  $('#rec-signal .lamp').hidden = s.separate;
+  $('#rec-signal .code').hidden = !s.separate;
   $('#speed').textContent = `${s.cwpm}/${s.ewpm} WPM`;
 }
 for (const el of $$('[data-set]')) {

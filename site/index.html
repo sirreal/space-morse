@@ -37,10 +37,14 @@
   <h2 tabindex="-1">Recognize</h2>
   <p class="lede">One character plays. Press its key as soon as you know it. Hold 36 right out of the last 40 and the next character joins.</p>
   <div class="opts">
-    <label><input type="checkbox" data-set="visual">Flash dits and dahs<span class="motion-note"> even with reduced motion</span></label>
+    <label><input type="checkbox" data-set="visual">Visual<span class="motion-note"> (flashes even with reduced motion)</span></label>
+    <label id="separate-wrap" hidden><input type="checkbox" data-set="separate">Separate dits and dahs</label>
   </div>
   <div class="stage">
-    <div id="rec-signal" class="code" aria-hidden="true" hidden><i class="di"></i><i class="da"></i></div>
+    <div id="rec-signal" aria-hidden="true" hidden>
+      <span class="lamp"></span>
+      <span class="code" hidden><i class="di"></i><i class="da"></i></span>
+    </div>
     <div id="rec-show" class="big" aria-live="polite"></div>
     <p id="rec-msg" class="msg" role="status"></p>
   </div>

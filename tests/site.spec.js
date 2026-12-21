@@ -42,7 +42,47 @@ test.describe('Recognize', () => {
     await expect(page.locator('#rec-keys button')).toHaveText(['K', 'M']);
   });
 
-  test('flashes K and its replay only on request with reduced motion', async ({ page }) => {
+  test('Visual uses the same light for a dah and a dit with sound muted', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.click('nav a[href="#settings"]');
+    await page.locator('#s-vol').fill('0');
+    await page.click('nav a[href="#recognize"]');
+    const visual = page.getByLabel('Visual');
+    const separate = page.getByLabel('Separate dits and dahs');
+    await expect(separate).toBeHidden();
+    await visual.check();
+    await page.reload();
+    await expect(visual).toBeChecked();
+    await expect(separate).not.toBeChecked();
+    await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+    await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
+    const light = page.locator('#rec-signal .lamp');
+    const shapes = page.locator('#rec-signal .code');
+    const off = await light.evaluate(el => getComputedStyle(el).backgroundColor);
+    await page.click('#rec-go');
+    await page.clock.runFor(340);
+    await expect(shapes).toBeHidden();
+    await expect(light).toBeVisible();
+    await expect(light).not.toHaveCSS('background-color', off);
+    const lit = await light.evaluate(el => getComputedStyle(el).backgroundColor);
+    const position = await light.boundingBox();
+    await expect(page.locator('#lamp')).toHaveCSS('background-color', lit);
+    await page.clock.runFor(120);
+    await expect(light).toHaveCSS('background-color', off);
+    await page.clock.runFor(60);
+    await expect(light).toHaveCSS('background-color', lit);
+    expect(await light.boundingBox()).toEqual(position);
+    await expect(shapes).toBeHidden();
+    await page.clock.runFor(60);
+    await expect(light).toHaveCSS('background-color', off);
+    await page.keyboard.press('Space');
+    await page.clock.runFor(190);
+    await expect(light).toHaveCSS('background-color', lit);
+    await page.keyboard.press('Escape');
+    await expect(light).toHaveCSS('background-color', off);
+  });
+
+  test('flashes K and its replay on separate indicators only on request with reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
     await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
@@ -55,7 +95,9 @@ test.describe('Recognize', () => {
     await expect(lamp).toHaveCSS('background-color', off);
     await page.keyboard.press('Escape');
 
-    await page.getByLabel('Flash dits and dahs').check();
+    await page.getByLabel('Visual').check();
+    await page.getByLabel('Separate dits and dahs').check();
+    await expect(signal.locator('.lamp')).toBeHidden();
     await expect(signal).toBeVisible();
     await page.click('#rec-go');
     // K at 20 WPM starts after 250 ms. Each dit and gap lasts 60 ms, each dah 180 ms.
