@@ -48,31 +48,34 @@ test.describe('Recognize', () => {
     await page.locator('#s-vol').fill('0');
     await page.click('nav a[href="#recognize"]');
     const visual = page.getByLabel('Visual');
-    const separate = page.getByLabel('Separate dits and dahs');
-    await expect(separate).toBeHidden();
+    const stage = page.locator('#recognize .stage');
+    await expect(stage).toBeVisible();
+    const before = await page.locator('#rec-go').boundingBox();
     await visual.check();
+    await expect(page.locator('#recognize').getByRole('checkbox')).toHaveCount(1);
+    expect(await page.locator('#rec-go').boundingBox()).toEqual(before);
     await page.reload();
     await expect(visual).toBeChecked();
-    await expect(separate).not.toBeChecked();
     await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
     await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
-    const light = page.locator('#rec-signal .lamp');
-    const shapes = page.locator('#rec-signal .code');
+    const light = page.locator('#rec-signal');
     const off = await light.evaluate(el => getComputedStyle(el).backgroundColor);
     await page.click('#rec-go');
     await page.clock.runFor(340);
-    await expect(shapes).toBeHidden();
     await expect(light).toBeVisible();
     await expect(light).not.toHaveCSS('background-color', off);
     const lit = await light.evaluate(el => getComputedStyle(el).backgroundColor);
     const position = await light.boundingBox();
+    const box = await stage.boundingBox();
+    if (!position || !box) throw new Error('Expected the signal and stage to be visible');
+    expect(position.x).toBeGreaterThan(box.x + box.width * 0.7);
+    expect(position.y).toBeLessThan(box.y + box.height / 2);
     await expect(page.locator('#lamp')).toHaveCSS('background-color', lit);
     await page.clock.runFor(120);
     await expect(light).toHaveCSS('background-color', off);
     await page.clock.runFor(60);
     await expect(light).toHaveCSS('background-color', lit);
     expect(await light.boundingBox()).toEqual(position);
-    await expect(shapes).toBeHidden();
     await page.clock.runFor(60);
     await expect(light).toHaveCSS('background-color', off);
     await page.keyboard.press('Space');
@@ -82,7 +85,7 @@ test.describe('Recognize', () => {
     await expect(light).toHaveCSS('background-color', off);
   });
 
-  test('flashes K and its replay on separate indicators only on request with reduced motion', async ({ page }) => {
+  test('flashes K and its replay only on request with reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
     await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
@@ -95,29 +98,27 @@ test.describe('Recognize', () => {
     await expect(lamp).toHaveCSS('background-color', off);
     await page.keyboard.press('Escape');
 
-    await page.getByLabel('Visual').check();
-    await page.getByLabel('Separate dits and dahs').check();
-    await expect(signal.locator('.lamp')).toBeHidden();
+    await page.getByLabel('Visual').press('Space');
     await expect(signal).toBeVisible();
     await page.click('#rec-go');
     // K at 20 WPM starts after 250 ms. Each dit and gap lasts 60 ms, each dah 180 ms.
     await page.clock.runFor(340);
     await expect(lamp).not.toHaveCSS('background-color', off);
     const lit = await lamp.evaluate(el => getComputedStyle(el).backgroundColor);
-    await expect(signal.locator('.da')).toHaveCSS('background-color', lit);
+    await expect(signal).toHaveCSS('background-color', lit);
     await page.clock.runFor(120);
     await expect(lamp).toHaveCSS('background-color', off);
-    await expect(signal.locator('.da')).not.toHaveCSS('background-color', lit);
+    await expect(signal).not.toHaveCSS('background-color', lit);
     await page.clock.runFor(60);
-    await expect(signal.locator('.di')).toHaveCSS('background-color', lit);
+    await expect(signal).toHaveCSS('background-color', lit);
     await page.clock.runFor(180);
-    await expect(signal.locator('.da')).toHaveCSS('background-color', lit);
+    await expect(signal).toHaveCSS('background-color', lit);
     await page.clock.runFor(200);
     await page.keyboard.press('Space');
     await page.clock.runFor(190);
-    await expect(signal.locator('.da')).toHaveCSS('background-color', lit);
+    await expect(signal).toHaveCSS('background-color', lit);
     await page.keyboard.press('Escape');
-    await expect(signal.locator('.da')).not.toHaveCSS('background-color', lit);
+    await expect(signal).not.toHaveCSS('background-color', lit);
     await expect(lamp).toHaveCSS('background-color', off);
 
     await page.click('nav a[href="#reference"]');
