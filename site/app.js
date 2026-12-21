@@ -247,7 +247,10 @@ async function recAnswer(ch) {
     recShow(c, 'ok');
     setTimeout(next, 300);
   } else {
-    recShow(c, 'bad', [h('strong', { class: 'bad' }, 'Incorrect. '), `You pressed ${ch}. Replaying ${c}`, codeEl(CODE[c])]);
+    recShow(c, 'bad', [
+      h('strong', { class: 'bad' }, 'Incorrect. '), `You pressed ${ch}. `,
+      h('span', { class: 'replay' }, `Replaying ${c}`, codeEl(CODE[c]))
+    ]);
     errorTone();
     await sleep(700);
     if (rec.run !== run || !(await play(c))) return;

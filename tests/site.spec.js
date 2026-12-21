@@ -57,16 +57,20 @@ test.describe('Recognize', () => {
   test('names the character after a wrong key', async ({ page }) => {
     await page.click('#rec-go');
     await expect(page.locator('#rec-show')).toHaveText('?');
+    const keyTop = () => page.locator('#rec-keys').evaluate(el => el.getBoundingClientRect().top);
+    const before = await keyTop();
     await page.click('#rec-keys button[data-c="M"]');
     await expect(page.locator('#rec-show')).toHaveText('K');
     await expect(page.locator('#rec-show')).toHaveClass(/\bbad\b/);
     await expect(page.locator('#rec-msg')).toHaveRole('status');
     await expect(page.locator('#rec-msg')).toHaveText('Incorrect. You pressed M. Replaying K');
+    expect(await keyTop()).toBe(before);
     await page.keyboard.press('k');
     await expect(page.locator('#rec-sess')).toHaveText('1');
     await expect(page.locator('#rec-acc')).toHaveText('0%');
     await expect(page.locator('#rec-show')).toHaveText('?');
     await expect(page.locator('#rec-msg')).toBeEmpty();
+    expect(await keyTop()).toBe(before);
   });
 
   test('Escape stops the drill', async ({ page }) => {
