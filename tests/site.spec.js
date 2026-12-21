@@ -39,8 +39,40 @@ test.describe('Recognize', () => {
       Math.random = () => 0;
     }, SEEN);
     await page.goto('/#recognize');
-    await expect(page.locator('#rec-keys button')).toHaveText(['K', 'M']);
+    await expect(page.locator('#rec-keys button:enabled')).toHaveText(['K', 'M']);
   });
+
+  for (const auto of [true, false]) {
+    test(`keeps U in place when R joins ${auto ? 'automatically' : 'manually'}`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      const progress = JSON.parse(SEEN);
+      progress.set.level = 3;
+      progress.set.auto = auto;
+      progress.chars.U = progress.chars.K;
+      progress.recent = Array(39).fill(1);
+      await page.addInitScript(data => localStorage.setItem('morse-trainer-v1', JSON.stringify(data)), progress);
+      await page.reload();
+      await page.click('#rec-go');
+
+      const u = page.locator('#rec-keys [data-c="U"]');
+      const r = page.locator('#rec-keys [data-c="R"]');
+      await expect(page.locator('#rec-show')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('#rec-keys')).toBeInViewport({ ratio: 1 });
+      await expect(u).toBeEnabled();
+      await expect(r).toBeDisabled();
+      const before = await u.boundingBox();
+      await page.keyboard.press('r');
+      await expect(page.locator('#rec-sess')).toHaveText('0');
+      await page.click('#rec-keys [data-c="K"]');
+      if (!auto) {
+        expect(await u.boundingBox()).toEqual(before);
+        await page.click('#rec-add');
+      }
+      await expect(r).toBeEnabled();
+      await expect(page.locator('#rec-set')).toHaveText('K M U R');
+      expect(await u.boundingBox()).toEqual(before);
+    });
+  }
 
   test('Visual uses the same light for a dah and a dit with sound muted', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -263,7 +295,8 @@ test.describe('offline', () => {
       const errors = collectErrors(page);
       await page.reload();
       await expect(page.locator('h1')).toHaveText('Morse trainer');
-      await expect(page.locator('#rec-keys button')).toHaveCount(2);
+      await expect(page.locator('#rec-keys button')).toHaveCount(41);
+      await expect(page.locator('#rec-keys button:enabled')).toHaveText(['K', 'M']);
       // The service worker answers a cache miss with the page itself, so check the stylesheet applied.
       await expect(page.locator('header.panel')).toHaveCSS('background-color', colorScheme === 'dark' ? 'rgb(10, 17, 22)' : 'rgb(17, 48, 63)');
       expect(await page.locator('footer .made img').evaluate((img) => img.currentSrc && img.naturalWidth)).toBeGreaterThan(0);

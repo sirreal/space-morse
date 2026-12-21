@@ -150,15 +150,17 @@ function log(e) {
 // ---------- Recognize: one character, one keypress
 const rec = { on: false, run: 0, cur: null, t0: 0, done: true, n: 0, ok: 0, rts: 0 };
 const rank = c => (/[A-Z]/.test(c) ? 0 : /\d/.test(c) ? 1 : 2);
+const recKeys = [...KOCH].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : 1)).map(c =>
+  h('button', { type: 'button', class: 'key', 'data-c': c, onclick: () => recAnswer(c) }, c));
+$('#rec-keys').append(...recKeys);
+
 function recIdle() {
   recShow('', '', [st.set.visual ? 'Press Start to watch the signal.' : 'Press Start to hear a character.']);
 }
 
 function renderRec() {
   const set = active();
-  const keys = [...set].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : 1));
-  $('#rec-keys').replaceChildren(...keys.map(c =>
-    h('button', { type: 'button', class: 'key', 'data-c': c, onclick: () => recAnswer(c) }, c)));
+  for (const key of recKeys) key.disabled = !set.includes(key.dataset.c);
   $('#rec-set').textContent = set.join(' ');
   $('#rec-level').textContent = `${set.length} of ${KOCH.length}`;
   if (!rec.on) recIdle();
@@ -172,7 +174,8 @@ function recStats() {
   $('#rec-meter').value = k;
   $('#rec-meter-text').textContent = st.set.level >= KOCH.length ? 'All characters are in play.'
     : r.length < 40 ? `${r.length} of 40 answers with this set` : `${k} of the last 40 right, 36 needed`;
-  $('#rec-add').hidden = !ready() || st.set.auto;
+  $('#rec-add').hidden = st.set.auto;
+  $('#rec-add').disabled = !ready();
 }
 function recShow(text, cls = '', note = []) {
   const e = $('#rec-show');
@@ -195,7 +198,9 @@ async function recStart() {
   const run = ++rec.run;
   $('#rec-go').textContent = 'Stop';
   $('#rec-replay').disabled = false;
-  $('#rec-keys').focus();
+  const keys = $('#rec-keys');
+  keys.focus({ preventScroll: true });
+  if (keys.getBoundingClientRect().bottom > innerHeight) $('#recognize .stage').scrollIntoView();
   recStats();
   const fresh = active().filter(c => !cs(c).n);
   if (fresh.length && fresh.length <= 3 && !(await intro(fresh, run))) return;
@@ -241,7 +246,7 @@ async function recAnswer(ch) {
   if (ok) rec.rts += rt;
   save();
   recStats();
-  for (const b of $$('#rec-keys button')) {
+  for (const b of recKeys) {
     const cls = b.dataset.c === c ? 'ok' : b.dataset.c === ch ? 'bad' : '';
     if (cls) { b.classList.add(cls); setTimeout(() => b.classList.remove(cls), ok ? 300 : 1200); }
   }
