@@ -64,7 +64,7 @@ export function schedule(text, tm, t0 = 0) {
     [...k.code].forEach((s, i) => {
       if (i) t += tm.dit;
       const d = s === '-' ? 3 * tm.dit : tm.dit;
-      tones.push({ t, d });
+      tones.push({ t, d, mark: s });
       t += d;
     });
     marks.push({ ch: k.ch, t: start, end: t, sp });

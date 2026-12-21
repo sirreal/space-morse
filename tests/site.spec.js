@@ -42,6 +42,48 @@ test.describe('Recognize', () => {
     await expect(page.locator('#rec-keys button')).toHaveText(['K', 'M']);
   });
 
+  test('flashes K and its replay only on request with reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+    await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
+    const lamp = page.locator('#lamp');
+    const signal = page.locator('#rec-signal');
+    const off = await lamp.evaluate(el => getComputedStyle(el).backgroundColor);
+    await expect(signal).toBeHidden();
+    await page.click('#rec-go');
+    await page.clock.runFor(340);
+    await expect(lamp).toHaveCSS('background-color', off);
+    await page.keyboard.press('Escape');
+
+    await page.getByLabel('Flash dits and dahs').check();
+    await expect(signal).toBeVisible();
+    await page.click('#rec-go');
+    // K at 20 WPM starts after 250 ms. Each dit and gap lasts 60 ms, each dah 180 ms.
+    await page.clock.runFor(340);
+    await expect(lamp).not.toHaveCSS('background-color', off);
+    const lit = await lamp.evaluate(el => getComputedStyle(el).backgroundColor);
+    await expect(signal.locator('.da')).toHaveCSS('background-color', lit);
+    await page.clock.runFor(120);
+    await expect(lamp).toHaveCSS('background-color', off);
+    await expect(signal.locator('.da')).not.toHaveCSS('background-color', lit);
+    await page.clock.runFor(60);
+    await expect(signal.locator('.di')).toHaveCSS('background-color', lit);
+    await page.clock.runFor(180);
+    await expect(signal.locator('.da')).toHaveCSS('background-color', lit);
+    await page.clock.runFor(200);
+    await page.keyboard.press('Space');
+    await page.clock.runFor(190);
+    await expect(signal.locator('.da')).toHaveCSS('background-color', lit);
+    await page.keyboard.press('Escape');
+    await expect(signal.locator('.da')).not.toHaveCSS('background-color', lit);
+    await expect(lamp).toHaveCSS('background-color', off);
+
+    await page.click('nav a[href="#reference"]');
+    await page.locator('.ref').first().click();
+    await page.clock.runFor(130);
+    await expect(lamp).toHaveCSS('background-color', off);
+  });
+
   test('accepts the right key', async ({ page }) => {
     await page.click('#rec-go');
     await expect(page.locator('#rec-show')).toHaveText('?');

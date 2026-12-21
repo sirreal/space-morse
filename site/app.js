@@ -24,7 +24,7 @@ const codeEl = code => h('span',
 
 // ---------- stored state (this browser only)
 const KEY = 'morse-trainer-v1';
-const DEF = { cwpm: 20, ewpm: 10, swpm: 15, tone: 600, vol: 60, level: 2, auto: true, mycall: '', keyer: 'straight', swap: false, hint: true };
+const DEF = { cwpm: 20, ewpm: 10, swpm: 15, tone: 600, vol: 60, level: 2, auto: true, mycall: '', keyer: 'straight', swap: false, hint: true, visual: false };
 const blank = () => ({ set: { ...DEF }, chars: {}, recent: [], hist: [], days: {}, send: { n: 0, ok: 0 } });
 let st = blank();
 
@@ -55,7 +55,12 @@ function audio() {
   return ctx;
 }
 const loud = () => 0.9 * (st.set.vol / 100) ** 2;
-const lamp = on => $('#lamp').classList.toggle('on', on);
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function lamp(on, mark = '') {
+  const visual = view === 'recognize' && st.set.visual;
+  $('#lamp').classList.toggle('on', on && (visual || !reducedMotion.matches));
+  if (view === 'recognize') $('#rec-signal').dataset.mark = mark;
+}
 function toneAt(t, d) {
   const g = gain.gain, v = loud(), r = Math.min(0.005, d / 3);
   g.setValueAtTime(0, t);
@@ -85,7 +90,7 @@ function play(text, { c = st.set.cwpm, e = st.set.ewpm, lead = 0.1, onmark } = {
   const at = (t, fn) => timers.push(setTimeout(() => tok === playTok && fn(), (t - a.currentTime) * 1000));
   for (const x of s.tones) {
     toneAt(x.t, x.d);
-    at(x.t, () => lamp(true));
+    at(x.t, () => lamp(true, x.mark));
     at(x.t + x.d, () => lamp(false));
   }
   if (onmark) for (const m of s.marks) at(m.end, () => onmark(m));
@@ -137,7 +142,9 @@ function log(e) {
 // ---------- Recognize: one character, one keypress
 const rec = { on: false, run: 0, cur: null, t0: 0, done: true, n: 0, ok: 0, rts: 0 };
 const rank = c => (/[A-Z]/.test(c) ? 0 : /\d/.test(c) ? 1 : 2);
-const IDLE = 'Press Start to hear a character.';
+function recIdle() {
+  recShow('', '', [st.set.visual ? 'Press Start to watch the signal.' : 'Press Start to hear a character.']);
+}
 
 function renderRec() {
   const set = active();
@@ -146,7 +153,7 @@ function renderRec() {
     h('button', { type: 'button', class: 'key', 'data-c': c, onclick: () => recAnswer(c) }, c)));
   $('#rec-set').textContent = set.join(' ');
   $('#rec-level').textContent = `${set.length} of ${KOCH.length}`;
-  if (!rec.on) recShow('', '', [IDLE]);
+  if (!rec.on) recIdle();
   recStats();
 }
 function recStats() {
@@ -194,7 +201,7 @@ function recStop() {
   stop();
   $('#rec-go').textContent = 'Start';
   $('#rec-replay').disabled = true;
-  recShow('', '', [IDLE]);
+  recIdle();
 }
 async function recNext(run) {
   rec.cur = pickChar(active(), rec.cur);
@@ -562,7 +569,7 @@ addEventListener('keydown', e => {
   if (/^(TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.type === 'text') return;
   if (view === 'recognize' && rec.on && !e.ctrlKey) {
     const c = e.key.toUpperCase();
-    if (e.code === 'Space') { e.preventDefault(); recReplay(); }
+    if (e.code === 'Space' && e.target.type !== 'checkbox') { e.preventDefault(); recReplay(); }
     else if (active().includes(c)) { e.preventDefault(); recAnswer(c); }
   } else if (view === 'send' && send.on) {
     const k = padFor(e.code);
@@ -575,7 +582,7 @@ addEventListener('keyup', e => {
     const k = padFor(e.code);
     if (k || e.code === 'Space') e.preventDefault();
     if (k) padUp(k);
-  } else if (view === 'recognize' && rec.on && e.code === 'Space') e.preventDefault();
+  } else if (view === 'recognize' && rec.on && e.code === 'Space' && e.target.type !== 'checkbox') e.preventDefault();
 });
 addEventListener('blur', () => { padUp('dit'); padUp('dah'); });
 
@@ -685,6 +692,7 @@ function syncSettings() {
     else if (el.value !== String(v)) el.value = v;
   }
   for (const o of $$('[data-out]')) o.textContent = OUT[o.dataset.out]();
+  $('#rec-signal').hidden = !s.visual;
   $('#speed').textContent = `${s.cwpm}/${s.ewpm} WPM`;
 }
 for (const el of $$('[data-set]')) {
@@ -694,6 +702,7 @@ for (const el of $$('[data-set]')) {
       : el.type === 'text' ? el.value.toUpperCase().replace(/[^A-Z0-9/]/g, '') : el.value;
     if (k === 'cwpm') s.ewpm = Math.min(s.ewpm, s.cwpm);
     if (k === 'ewpm') s.cwpm = Math.max(s.cwpm, s.ewpm);
+    if (k === 'visual' && !rec.on) recIdle();
     if (k === 'level') st.recent = [];
     if (['keyer', 'swap', 'hint', 'swpm'].includes(k)) { sendStop(); sendUI(); }
     if (ctx) osc.frequency.value = s.tone;

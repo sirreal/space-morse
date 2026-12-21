@@ -36,8 +36,12 @@
 <section id="recognize" class="view">
   <h2 tabindex="-1">Recognize</h2>
   <p class="lede">One character plays. Press its key as soon as you know it. Hold 36 right out of the last 40 and the next character joins.</p>
+  <div class="opts">
+    <label><input type="checkbox" data-set="visual">Flash dits and dahs<span class="motion-note"> even with reduced motion</span></label>
+  </div>
   <div class="stage">
     <div id="rec-show" class="big" aria-live="polite"></div>
+    <div id="rec-signal" class="code" aria-hidden="true" hidden><i class="di"></i><i class="da"></i></div>
     <p id="rec-msg" class="msg"></p>
   </div>
   <div class="row">
