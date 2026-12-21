@@ -60,8 +60,13 @@ test.describe('Recognize', () => {
     await page.click('#rec-keys button[data-c="M"]');
     await expect(page.locator('#rec-show')).toHaveText('K');
     await expect(page.locator('#rec-show')).toHaveClass(/\bbad\b/);
-    await expect(page.locator('#rec-msg')).toContainText('You pressed M. This is K');
+    await expect(page.locator('#rec-msg')).toHaveRole('status');
+    await expect(page.locator('#rec-msg')).toHaveText('Incorrect. You pressed M. Replaying K');
+    await page.keyboard.press('k');
+    await expect(page.locator('#rec-sess')).toHaveText('1');
     await expect(page.locator('#rec-acc')).toHaveText('0%');
+    await expect(page.locator('#rec-show')).toHaveText('?');
+    await expect(page.locator('#rec-msg')).toBeEmpty();
   });
 
   test('Escape stops the drill', async ({ page }) => {
@@ -72,6 +77,42 @@ test.describe('Recognize', () => {
     await expect(page.locator('#rec-msg')).toHaveText('Press Start to hear a character.');
   });
 });
+
+for (const drill of ['recognize', 'words', 'calls']) {
+  test(`${drill} plays a falling tone after a mistake`, async ({ page }) => {
+    await page.addInitScript((seen) => {
+      localStorage.setItem('morse-trainer-v1', seen);
+      Math.random = () => 0;
+    }, SEEN);
+    const recognize = drill === 'recognize';
+    await page.goto(recognize ? '/#recognize' : '/#copy');
+    // Render the first 300 ms after the answer without playing through the speakers.
+    const audio = await page.evaluateHandle(() => {
+      const ctx = new OfflineAudioContext(1, 2400, 8000);
+      ctx.resume = async () => {};
+      Object.defineProperty(window, 'AudioContext', { value: function () { return ctx; } });
+      return ctx;
+    });
+    if (!recognize) await page.check(`input[name=src][value=${drill}]`);
+    await page.click(recognize ? '#rec-go' : '#copy-go');
+    if (recognize) await page.keyboard.press('m');
+    else {
+      await page.fill('#copy-in', 'X');
+      await page.keyboard.press('Enter');
+    }
+    const [first, second, gap] = await audio.evaluate(async ctx => {
+      const samples = (await ctx.startRendering()).getChannelData(0);
+      // Count rising zero crossings in equal windows at 25, 125 and 225 ms.
+      return [200, 1000, 1800].map(start => {
+        const window = samples.slice(start, start + 600);
+        return window.filter((v, i) => v > 0 && window[i - 1] <= 0).length;
+      });
+    });
+    expect(first).toBeGreaterThan(second);
+    expect(second).toBeGreaterThan(0);
+    expect(gap).toBe(0);
+  });
+}
 
 test('Copy scores typed text against what was sent', async ({ page }) => {
   await page.goto('/#copy');
