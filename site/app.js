@@ -51,6 +51,7 @@ function audio() {
     osc.start();
   }
   if (ctx.state === 'suspended') ctx.resume();
+  osc.frequency.cancelScheduledValues(0);
   osc.frequency.value = st.set.tone;
   return ctx;
 }
@@ -76,6 +77,13 @@ function stop() {
   timers = [];
   keyTone(false);
   if (playEnd) { const f = playEnd; playEnd = null; f(false); }
+}
+function errorTone() {
+  stop();
+  const t = audio().currentTime + 0.02;
+  osc.frequency.setValueAtTime(320, t);
+  osc.frequency.exponentialRampToValueAtTime(160, t + 0.2);
+  toneAt(t, 0.2);
 }
 // Plays text. Resolves true at the end, false if anything stopped it first.
 function play(text, { c = st.set.cwpm, e = st.set.ewpm, lead = 0.1, onmark } = {}) {
@@ -208,7 +216,7 @@ function recReplay() {
   rec.t0 ||= performance.now();
   play(rec.cur);
 }
-function recAnswer(ch) {
+async function recAnswer(ch) {
   if (!rec.on || rec.done || !rec.cur) return;
   rec.done = true;
   const run = rec.run, c = rec.cur, ok = ch === c, s = cs(c);
@@ -239,8 +247,14 @@ function recAnswer(ch) {
     recShow(c, 'ok');
     setTimeout(next, 300);
   } else {
-    recShow(c, 'bad', [`You pressed ${ch}. This is ${c}`, codeEl(CODE[c])]);
-    play(c, { lead: 0.5 }).then(done => done && sleep(500).then(next));
+    recShow(c, 'bad', [
+      h('strong', { class: 'bad' }, 'Incorrect. '), `You pressed ${ch}. `,
+      h('span', { class: 'replay' }, `Replaying ${c}`, codeEl(CODE[c]))
+    ]);
+    errorTone();
+    await sleep(700);
+    if (rec.run !== run || !(await play(c))) return;
+    setTimeout(next, 900);
   }
 }
 $('#rec-go').onclick = () => (rec.on ? recStop() : recStart());
@@ -373,7 +387,7 @@ function copyEnter() {
     if (ok) copy.peak = Math.max(copy.peak, copy.wpm);
     copy.wpm = clamp(copy.wpm + (ok ? 1 : -1), 5, 60);
   }
-  stop();
+  if (ok) stop(); else errorTone();
   copy.item = null;
   status('');
   $('#copy-result').replaceChildren(
