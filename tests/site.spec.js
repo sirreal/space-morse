@@ -42,6 +42,91 @@ test.describe('Recognize', () => {
     await expect(page.locator('#rec-keys button')).toHaveText(['K', 'M']);
   });
 
+  test('Visual uses the same light for a dah and a dit with sound muted', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.click('nav a[href="#settings"]');
+    await page.locator('#s-vol').fill('0');
+    await page.click('nav a[href="#recognize"]');
+    const visual = page.getByLabel('Visual');
+    const stage = page.locator('#recognize .stage');
+    await expect(stage).toBeVisible();
+    const before = await page.locator('#rec-go').boundingBox();
+    await visual.check();
+    await expect(page.locator('#recognize').getByRole('checkbox')).toHaveCount(1);
+    expect(await page.locator('#rec-go').boundingBox()).toEqual(before);
+    await page.reload();
+    await expect(visual).toBeChecked();
+    await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+    await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
+    const light = page.locator('#rec-signal');
+    const off = await light.evaluate(el => getComputedStyle(el).backgroundColor);
+    await page.click('#rec-go');
+    await page.clock.runFor(340);
+    await expect(light).toBeVisible();
+    await expect(light).not.toHaveCSS('background-color', off);
+    const lit = await light.evaluate(el => getComputedStyle(el).backgroundColor);
+    const position = await light.boundingBox();
+    const box = await stage.boundingBox();
+    if (!position || !box) throw new Error('Expected the signal and stage to be visible');
+    expect(position.x).toBeGreaterThan(box.x + box.width * 0.7);
+    expect(position.y).toBeLessThan(box.y + box.height / 2);
+    await expect(page.locator('#lamp')).toHaveCSS('background-color', lit);
+    await page.clock.runFor(120);
+    await expect(light).toHaveCSS('background-color', off);
+    await page.clock.runFor(60);
+    await expect(light).toHaveCSS('background-color', lit);
+    expect(await light.boundingBox()).toEqual(position);
+    await page.clock.runFor(60);
+    await expect(light).toHaveCSS('background-color', off);
+    await page.keyboard.press('Space');
+    await page.clock.runFor(190);
+    await expect(light).toHaveCSS('background-color', lit);
+    await page.keyboard.press('Escape');
+    await expect(light).toHaveCSS('background-color', off);
+  });
+
+  test('flashes K and its replay only on request with reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+    await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
+    const lamp = page.locator('#lamp');
+    const signal = page.locator('#rec-signal');
+    const off = await lamp.evaluate(el => getComputedStyle(el).backgroundColor);
+    await expect(signal).toBeHidden();
+    await page.click('#rec-go');
+    await page.clock.runFor(340);
+    await expect(lamp).toHaveCSS('background-color', off);
+    await page.keyboard.press('Escape');
+
+    await page.getByLabel('Visual').press('Space');
+    await expect(signal).toBeVisible();
+    await page.click('#rec-go');
+    // K at 20 WPM starts after 250 ms. Each dit and gap lasts 60 ms, each dah 180 ms.
+    await page.clock.runFor(340);
+    await expect(lamp).not.toHaveCSS('background-color', off);
+    const lit = await lamp.evaluate(el => getComputedStyle(el).backgroundColor);
+    await expect(signal).toHaveCSS('background-color', lit);
+    await page.clock.runFor(120);
+    await expect(lamp).toHaveCSS('background-color', off);
+    await expect(signal).not.toHaveCSS('background-color', lit);
+    await page.clock.runFor(60);
+    await expect(signal).toHaveCSS('background-color', lit);
+    await page.clock.runFor(180);
+    await expect(signal).toHaveCSS('background-color', lit);
+    await page.clock.runFor(200);
+    await page.keyboard.press('Space');
+    await page.clock.runFor(190);
+    await expect(signal).toHaveCSS('background-color', lit);
+    await page.keyboard.press('Escape');
+    await expect(signal).not.toHaveCSS('background-color', lit);
+    await expect(lamp).toHaveCSS('background-color', off);
+
+    await page.click('nav a[href="#reference"]');
+    await page.locator('.ref').first().click();
+    await page.clock.runFor(130);
+    await expect(lamp).toHaveCSS('background-color', off);
+  });
+
   test('accepts the right key', async ({ page }) => {
     await page.click('#rec-go');
     await expect(page.locator('#rec-show')).toHaveText('?');

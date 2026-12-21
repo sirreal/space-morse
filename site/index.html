@@ -35,8 +35,12 @@
 <main id="main">
 <section id="recognize" class="view">
   <h2 tabindex="-1">Recognize</h2>
-  <p class="lede">One character plays. Press its key as soon as you know it. Hold 36 right out of the last 40 and the next character joins.</p>
+  <p class="lede">One character plays. Press its key as soon as you know it. Hold 36 right out of the last 40 and the next character joins.<span class="motion-note" id="visual-note"> Visual flashes even with reduced motion.</span></p>
   <div class="stage">
+    <div class="visual">
+      <label><input type="checkbox" data-set="visual" aria-describedby="visual-note">Visual</label>
+      <span id="rec-signal" class="lamp" aria-hidden="true" hidden></span>
+    </div>
     <div id="rec-show" class="big" aria-live="polite"></div>
     <p id="rec-msg" class="msg" role="status"></p>
   </div>
