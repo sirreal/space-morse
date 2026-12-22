@@ -25,6 +25,14 @@ for (const view of VIEWS) {
     await page.goto(`/#${view}`);
     await expect(page.locator(`#${view}`)).toBeVisible();
     await expect(page.locator(`nav a[href="#${view}"]`)).toHaveAttribute('aria-current', 'page');
+    const footer = page.locator('footer');
+    await expect(footer.getByRole('link', { name: 'sirre.al' })).toBeVisible();
+    await expect(footer.getByRole('link', { name: 'sirre.al' })).toHaveAttribute('href', 'https://sirre.al/');
+    const github = footer.getByRole('link', { name: 'GitHub', exact: true });
+    await expect(github).toBeVisible();
+    await expect(github).toHaveAttribute('href', 'https://github.com/sirreal/space-morse');
+    await expect(github.locator('svg[aria-hidden=true]')).toBeVisible();
+    await expect(footer.getByRole('link', { name: 'Made with Spacefast' })).toHaveAttribute('href', 'https://spacefast.com/');
     await expect(page.locator('footer .made img')).toBeVisible();
     expect(await page.locator('footer .made img').evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
     expect(errors).toEqual([]);

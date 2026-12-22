@@ -158,5 +158,10 @@ th { font-size: .8rem; font-weight: 500; color: var(--muted); }
 
 footer { padding-block: 1rem 2rem; color: var(--muted); font-size: .85rem; }
 footer p { margin: 0; padding-top: 1rem; border-top: 1px solid var(--line); max-width: 62ch; }
-.made { display: inline-block; margin-top: .75rem; padding-block: .5rem; }
+.project-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .25rem 1rem; margin-top: .75rem; }
+footer a { color: var(--brand); padding-block: .5rem; }
+.github { display: inline-flex; align-items: center; gap: 5px; }
+@media (prefers-color-scheme: dark) {
+  .github svg { fill: #fff; }
+}
 .made img { display: block; width: auto; height: 1rem; }
